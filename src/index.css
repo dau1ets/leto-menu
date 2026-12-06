@@ -1,0 +1,245 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #f5f1e9;
+  background: #11110f;
+  font-synthesis: none;
+}
+
+body {
+  min-width: 320px;
+  background: #11110f;
+}
+
+button {
+  font: inherit;
+}
+
+.app {
+  width: 100%;
+  max-width: 760px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: #11110f;
+  overflow: hidden;
+}
+
+.header {
+  height: 76px;
+  padding: 0 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  letter-spacing: 3px;
+  font-weight: 600;
+}
+
+.brand span {
+  color: #c6a66a;
+}
+
+.header-label {
+  color: #aaa49a;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.hero {
+  padding: 85px 25px 90px;
+  background:
+    radial-gradient(ellipse at 80% 30%, #c6a66a16, transparent 55%),
+    linear-gradient(135deg, #1c1b17, #11110f);
+  border-bottom: 1px solid #ffffff12;
+}
+
+.eyebrow {
+  color: #c6a66a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.hero h1 {
+  margin-top: 22px;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(42px, 9vw, 65px);
+  font-weight: 400;
+  line-height: 1.12;
+}
+
+.hero h1 span {
+  color: #c6a66a;
+}
+
+.hero-description {
+  margin-top: 20px;
+  color: #aaa49a;
+  font-size: 14px;
+}
+
+.menu {
+  padding: 55px 20px 70px;
+}
+
+.section-heading {
+  margin-bottom: 28px;
+}
+
+.section-heading h2 {
+  margin-top: 12px;
+  font-family: 'Playfair Display', serif;
+  font-size: 38px;
+  font-weight: 400;
+}
+
+.categories {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding-bottom: 20px;
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.category {
+  flex-shrink: 0;
+  padding: 11px 17px;
+  color: #aaa49a;
+  background: #1b1b18;
+  border: 1px solid #ffffff15;
+  border-radius: 30px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.category.active {
+  color: #11110f;
+  background: #c6a66a;
+  border-color: #c6a66a;
+}
+
+.products {
+  display: flex;
+  flex-direction: column;
+}
+
+.product {
+  display: flex;
+  gap: 17px;
+  padding: 20px 0;
+  border-bottom: 1px solid #ffffff13;
+}
+
+.product-image {
+  width: 85px;
+  height: 85px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #29271f, #1b1b18);
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+  font-size: 35px;
+}
+
+.product-info {
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px;
+}
+
+.product-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.product h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.price {
+  color: #c6a66a;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.product-info p {
+  margin-top: 9px;
+  color: #89877f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.product-category {
+  display: inline-block;
+  margin-top: 9px;
+  color: #c6a66a;
+  font-size: 10px;
+}
+
+footer {
+  padding: 35px 20px;
+  text-align: center;
+  background: #191916;
+  border-top: 1px solid #ffffff12;
+}
+
+footer .brand {
+  font-size: 27px;
+}
+
+footer p {
+  margin-top: 12px;
+  color: #c6a66a;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+footer small {
+  display: block;
+  margin-top: 22px;
+  color: #77746c;
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding-top: 70px;
+    padding-bottom: 75px;
+  }
+
+  .product-image {
+    width: 75px;
+    height: 75px;
+  }
+
+  .product h3 {
+    font-size: 14px;
+  }
+
+  .price {
+    font-size: 12px;
+  }
+}
