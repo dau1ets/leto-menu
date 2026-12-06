@@ -1,0 +1,20 @@
+
+{
+  "name": "LETO Restaurant & Bar",
+  "short_name": "LETO",
+  "description": "LETO — Restaurant & Bar Menu",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#11110f",
+  "theme_color": "#11110f",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
