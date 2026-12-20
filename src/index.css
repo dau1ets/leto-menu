@@ -390,18 +390,10 @@ img {
   font-size: 38px;
 }
 
+/* НУМЕРАЦИЯ ФОТОГРАФИЙ ПОЛНОСТЬЮ УБРАНА */
+
 .image-number {
-  position: absolute;
-  z-index: 2;
-  right: 7px;
-  bottom: 7px;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: rgba(0,0,0,0.55);
-  color: rgba(255,255,255,0.8);
-  font-size: 8px;
-  letter-spacing: 1px;
-  pointer-events: none;
+  display: none !important;
 }
 
 /* PRODUCT INFO */
@@ -1044,12 +1036,6 @@ a:focus-visible {
 
   .image-fallback {
     font-size: 31px;
-  }
-
-  .image-number {
-    right: 5px;
-    bottom: 5px;
-    font-size: 7px;
   }
 
   .product-category {
