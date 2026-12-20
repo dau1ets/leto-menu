@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from 'react';
-import './index.css';
 
 type Category = string;
 
@@ -43,11 +42,11 @@ function loadData<T>(key: string, fallback: T): T {
 
 const categoryIcons: Record<string, string> = {
   'Все': '✦',
-  'Завтраки': '☼',
+  'Завтраки': '♧',
   'Основные блюда': '♨',
   'Закуски': '❋',
   'Напитки': '♧',
-  'Десерты': '♧'
+  'Десерты': '♢'
 };
 
 export default function App() {
@@ -60,6 +59,10 @@ export default function App() {
   );
 
   const [activeCategory, setActiveCategory] = useState('Все');
+  const [favorites, setFavorites] = useState<number[]>(
+    () => loadData('leto_favorites', [])
+  );
+  const [showFavorites, setShowFavorites] = useState(false);
 
   const [isAdmin, setIsAdmin] = useState(
     window.location.pathname.replace(/\/+$/, '') === '/letoadmin26'
@@ -82,6 +85,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('leto_products', JSON.stringify(products));
   }, [products]);
+
+  useEffect(() => {
+    localStorage.setItem('leto_favorites', JSON.stringify(favorites));
+  }, [favorites]);
 
   useEffect(() => {
     const handleBack = () => {
@@ -140,6 +147,7 @@ export default function App() {
   function deleteProduct(id: number) {
     if (confirm('Удалить эту позицию?')) {
       setProducts(prev => prev.filter(p => p.id !== id));
+      setFavorites(prev => prev.filter(f => f !== id));
     }
   }
 
@@ -168,25 +176,36 @@ export default function App() {
     }
   }
 
-  const filteredProducts = activeCategory === 'Все'
-    ? products
-    : products.filter(p => p.category === activeCategory);
+  function toggleFavorite(id: number) {
+    setFavorites(prev =>
+      prev.includes(id)
+        ? prev.filter(f => f !== id)
+        : [...prev, id]
+    );
+  }
+
+  const filteredProducts = products.filter(p => {
+    const categoryMatch = activeCategory === 'Все' || p.category === activeCategory;
+    const favoriteMatch = !showFavorites || favorites.includes(p.id);
+    return categoryMatch && favoriteMatch;
+  });
 
   if (isAdmin && !loggedIn) {
     return (
       <main className="app admin-app">
         <header className="header">
-          <span className="brand">LETO<span>.</span></span>
-          <button className="header-action" onClick={openMenu}>В меню ↗</button>
+          <button className="header-icon" onClick={openMenu}>←</button>
+          <span className="brand">L E T O</span>
+          <span className="header-spacer" />
         </header>
 
         <section className="admin-login">
-          <span className="eyebrow">PRIVATE ACCESS / LETO</span>
+          <span className="eyebrow">PRIVATE ACCESS</span>
           <div className="admin-emblem">L</div>
           <h1>Панель<br />администратора</h1>
-          <p>Управление меню ресторана</p>
+          <p>Управление меню ресторана LETO</p>
           <button className="admin-primary" onClick={login}>
-            Войти в систему <span>→</span>
+            Войти в систему →
           </button>
         </section>
       </main>
@@ -197,12 +216,13 @@ export default function App() {
     return (
       <main className="app admin-app">
         <header className="header">
-          <span className="brand">LETO<span>.</span></span>
-          <button className="header-action" onClick={openMenu}>В меню ↗</button>
+          <button className="header-icon" onClick={openMenu}>←</button>
+          <span className="brand">L E T O</span>
+          <span className="header-spacer" />
         </header>
 
         <section className="admin-content">
-          <span className="eyebrow">CONTROL PANEL / 01</span>
+          <span className="eyebrow">CONTROL PANEL / LETO</span>
           <h1>Управление<br /><i>меню ресторана</i></h1>
 
           <div className="admin-section">
@@ -274,46 +294,47 @@ export default function App() {
   return (
     <main className="app">
       <header className="header">
-        <button className="header-icon" aria-label="Меню" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <button className="header-icon hamburger" aria-label="Наверх"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
           <span></span><span></span>
         </button>
 
         <span className="brand">L E T O</span>
 
-        <a className="header-icon right-icon" href="#menu" aria-label="Перейти к меню">
-          <span className="leaf-icon">✧</span>
-        </a>
+        <button className="header-icon header-favorite"
+          aria-label="Избранное"
+          onClick={() => {
+            setShowFavorites(!showFavorites);
+            setActiveCategory('Все');
+            document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+          }}>
+          {showFavorites ? '♥' : '♡'}
+        </button>
       </header>
 
       <section className="hero">
         <div className="hero-content">
-          <span className="hero-kicker">RESTAURANT · TARAZ</span>
-          <h1>Вкус<br />момента<span>.</span></h1>
-          <p>Вдохновлённые сезоном.<br />Созданные с любовью.</p>
+          <span className="hero-kicker">RESTAURANT & BAR · TARAZ</span>
+          <h1>Modern<br />Mediterranean<br />Dining<span>.</span></h1>
+          <p>Сезонные ингредиенты.<br />Изысканный вкус.</p>
           <a href="#menu" className="hero-button">
-            Открыть меню <span>↗</span>
+            Открыть меню <span>→</span>
           </a>
         </div>
-        <div className="hero-bottom">
-          <span>01 — 05</span>
-          <span>GOOD FOOD. GOOD MOOD.</span>
+
+        <div className="hero-pagination">
+          <span></span><span className="selected"></span><span></span>
         </div>
       </section>
 
       <section className="menu" id="menu">
-        <div className="menu-intro">
-          <span className="eyebrow">A TASTE OF LETO</span>
-          <div className="menu-title-row">
-            <h2>Наше <i>меню</i></h2>
-            <span className="menu-count">{filteredProducts.length} позиций</span>
-          </div>
-          <p>Выбирайте то, что создаёт настроение.</p>
-        </div>
-
         <div className="categories">
           <button
-            className={activeCategory === 'Все' ? 'category active' : 'category'}
-            onClick={() => setActiveCategory('Все')}>
+            className={activeCategory === 'Все' && !showFavorites ? 'category active' : 'category'}
+            onClick={() => {
+              setActiveCategory('Все');
+              setShowFavorites(false);
+            }}>
             <span className="category-icon">✦</span>
             Все
           </button>
@@ -321,16 +342,27 @@ export default function App() {
           {categories.map(c => (
             <button
               key={c}
-              className={activeCategory === c ? 'category active' : 'category'}
-              onClick={() => setActiveCategory(c)}>
+              className={activeCategory === c && !showFavorites ? 'category active' : 'category'}
+              onClick={() => {
+                setActiveCategory(c);
+                setShowFavorites(false);
+              }}>
               <span className="category-icon">{categoryIcons[c] || '✧'}</span>
               {c}
             </button>
           ))}
         </div>
 
+        <div className="menu-heading">
+          <div>
+            <span className="eyebrow">LETO SELECTION</span>
+            <h2>{showFavorites ? 'Избранное' : 'Наше меню'}</h2>
+          </div>
+          <span className="menu-count">{filteredProducts.length} блюд</span>
+        </div>
+
         <div className="products">
-          {filteredProducts.map((p, index) => (
+          {filteredProducts.map(p => (
             <article className="product" key={p.id}>
               <div className="product-image">
                 {p.image ? (
@@ -342,20 +374,26 @@ export default function App() {
                     }}
                   />
                 ) : (
-                  <span>{p.emoji}</span>
+                  <span className="product-emoji">{p.emoji}</span>
                 )}
-                <span className="product-number">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
               </div>
 
               <div className="product-info">
-                <span className="product-category">{p.category}</span>
-                <h3>{p.name}</h3>
+                <div className="product-name-row">
+                  <h3>{p.name}</h3>
+                  <button
+                    className={favorites.includes(p.id) ? 'favorite-button favorited' : 'favorite-button'}
+                    aria-label="Добавить в избранное"
+                    onClick={() => toggleFavorite(p.id)}>
+                    {favorites.includes(p.id) ? '♥' : '♡'}
+                  </button>
+                </div>
+
                 <p>{p.description}</p>
+
                 <div className="product-bottom">
                   <span className="price">{p.price.toLocaleString('ru-RU')} ₸</span>
-                  <span className="product-arrow">↗</span>
+                  <span className="product-category">{p.category}</span>
                 </div>
               </div>
             </article>
@@ -364,18 +402,57 @@ export default function App() {
 
         {filteredProducts.length === 0 && (
           <div className="empty-menu">
-            <span>✧</span>
-            <p>В этой категории пока нет блюд</p>
+            <span>♡</span>
+            <p>Здесь пока нет блюд</p>
           </div>
         )}
       </section>
 
       <footer className="footer">
-        <div className="footer-brand">L E T O</div>
+        <span className="footer-brand">L E T O</span>
         <p>GOOD FOOD. GOOD MOOD.</p>
         <span>RESTAURANT & BAR · TARAZ</span>
         <small>© 2026 LETO</small>
       </footer>
+
+      <nav className="bottom-nav">
+        <button className="bottom-item active"
+          onClick={() => {
+            setShowFavorites(false);
+            setActiveCategory('Все');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}>
+          <span>⌂</span>
+          <small>Главная</small>
+        </button>
+
+        <button className="bottom-item"
+          onClick={() => {
+            setShowFavorites(false);
+            document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+          }}>
+          <span>♧</span>
+          <small>Меню</small>
+        </button>
+
+        <button className="bottom-item"
+          onClick={() => {
+            setShowFavorites(true);
+            setActiveCategory('Все');
+            document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+          }}>
+          <span>♡</span>
+          <small>Избранное</small>
+        </button>
+
+        <button className="bottom-item"
+          onClick={() => {
+            alert('LETO Restaurant & Bar · Taraz');
+          }}>
+          <span>♙</span>
+          <small>О нас</small>
+        </button>
+      </nav>
     </main>
   );
 }
