@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type Category = string;
 
@@ -50,6 +50,7 @@ export default function App() {
   );
 
   const [activeCategory, setActiveCategory] = useState('Все');
+  const [search, setSearch] = useState('');
 
   const [isAdmin, setIsAdmin] = useState(
     window.location.pathname.replace(/\/+$/, '') === '/letoadmin26'
@@ -64,8 +65,6 @@ export default function App() {
   const [emoji, setEmoji] = useState('🍽️');
   const [image, setImage] = useState('');
   const [category, setCategory] = useState('');
-
-  const [editingId, setEditingId] = useState<number | null>(null);
 
   useEffect(() => {
     localStorage.setItem('leto_categories', JSON.stringify(categories));
@@ -82,10 +81,10 @@ export default function App() {
 
       setIsAdmin(admin);
       setLoggedIn(false);
-      cancelEdit();
     };
 
     window.addEventListener('popstate', handleBack);
+
     return () => window.removeEventListener('popstate', handleBack);
   }, []);
 
@@ -93,7 +92,6 @@ export default function App() {
     window.history.pushState({}, '', '/');
     setIsAdmin(false);
     setLoggedIn(false);
-    cancelEdit();
   }
 
   function login() {
@@ -104,20 +102,6 @@ export default function App() {
     } else if (password !== null) {
       alert('Неверный пароль');
     }
-  }
-
-  function resetForm() {
-    setName('');
-    setDescription('');
-    setPrice('');
-    setEmoji('🍽️');
-    setImage('');
-    setCategory('');
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    resetForm();
   }
 
   function addProduct() {
@@ -138,60 +122,18 @@ export default function App() {
 
     setProducts(prev => [...prev, product]);
 
-    resetForm();
+    setName('');
+    setDescription('');
+    setPrice('');
+    setEmoji('🍽️');
+    setImage('');
 
     alert('Блюдо добавлено!');
-  }
-
-  function startEdit(product: Product) {
-    setEditingId(product.id);
-    setName(product.name);
-    setDescription(product.description);
-    setPrice(String(product.price));
-    setEmoji(product.emoji);
-    setImage(product.image);
-    setCategory(product.category);
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  }
-
-  function saveEdit() {
-    if (!name.trim() || !category || !price || Number(price) <= 0) {
-      alert('Заполните название, категорию и цену');
-      return;
-    }
-
-    setProducts(prev =>
-      prev.map(p =>
-        p.id === editingId
-          ? {
-              ...p,
-              name: name.trim(),
-              category,
-              description: description.trim(),
-              price: Number(price),
-              emoji,
-              image: image.trim()
-            }
-          : p
-      )
-    );
-
-    cancelEdit();
-
-    alert('Изменения сохранены!');
   }
 
   function deleteProduct(id: number) {
     if (confirm('Удалить эту позицию?')) {
       setProducts(prev => prev.filter(p => p.id !== id));
-
-      if (editingId === id) {
-        cancelEdit();
-      }
     }
   }
 
@@ -217,20 +159,31 @@ export default function App() {
 
     if (confirm(`Удалить категорию «${value}»?`)) {
       setCategories(prev => prev.filter(c => c !== value));
-
-      if (category === value) {
-        setCategory('');
-      }
-
-      if (activeCategory === value) {
-        setActiveCategory('Все');
-      }
     }
   }
 
-  const filteredProducts = activeCategory === 'Все'
-    ? products
-    : products.filter(p => p.category === activeCategory);
+  const filteredProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return products.filter(p => {
+      const matchesCategory =
+        activeCategory === 'Все' || p.category === activeCategory;
+
+      const matchesSearch =
+        !query ||
+        p.name.toLowerCase().includes(query) ||
+        p.description.toLowerCase().includes(query) ||
+        p.category.toLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [products, activeCategory, search]);
+
+  function categoryCount(value: string) {
+    if (value === 'Все') return products.length;
+
+    return products.filter(p => p.category === value).length;
+  }
 
   if (isAdmin && !loggedIn) {
     return (
@@ -243,7 +196,10 @@ export default function App() {
         <section className="hero">
           <p className="eyebrow">PRIVATE ACCESS</p>
           <h1>Панель<br /><span>администратора</span></h1>
-          <p className="hero-description">Управление меню ресторана</p>
+          <p className="hero-description">
+            Управление меню ресторана
+          </p>
+
           <button className="admin-primary" onClick={login}>
             Войти в админку
           </button>
@@ -265,7 +221,7 @@ export default function App() {
           <h1 className="admin-title">Управление меню</h1>
 
           <div className="admin-section">
-            <h2>{editingId !== null ? 'Редактировать позицию' : 'Добавить позицию'}</h2>
+            <h2>Добавить позицию</h2>
 
             <input
               className="admin-input"
@@ -314,21 +270,9 @@ export default function App() {
               ))}
             </select>
 
-            {editingId !== null ? (
-              <>
-                <button className="admin-primary" onClick={saveEdit}>
-                  Сохранить изменения
-                </button>
-
-                <button className="admin-delete" onClick={cancelEdit}>
-                  Отмена редактирования
-                </button>
-              </>
-            ) : (
-              <button className="admin-primary" onClick={addProduct}>
-                + Добавить блюдо
-              </button>
-            )}
+            <button className="admin-primary" onClick={addProduct}>
+              + Добавить блюдо
+            </button>
           </div>
 
           <div className="admin-section">
@@ -348,7 +292,10 @@ export default function App() {
             {categories.map(c => (
               <div className="admin-row" key={c}>
                 <span>{c}</span>
-                <button className="admin-delete" onClick={() => deleteCategory(c)}>
+                <button
+                  className="admin-delete"
+                  onClick={() => deleteCategory(c)}
+                >
                   Удалить
                 </button>
               </div>
@@ -362,21 +309,12 @@ export default function App() {
               <div className="admin-row" key={p.id}>
                 <span>{p.emoji} {p.name}</span>
 
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    className="category"
-                    onClick={() => startEdit(p)}
-                  >
-                    Изменить
-                  </button>
-
-                  <button
-                    className="admin-delete"
-                    onClick={() => deleteProduct(p.id)}
-                  >
-                    Удалить
-                  </button>
-                </div>
+                <button
+                  className="admin-delete"
+                  onClick={() => deleteProduct(p.id)}
+                >
+                  Удалить
+                </button>
               </div>
             ))}
           </div>
@@ -389,13 +327,24 @@ export default function App() {
     <main className="app">
       <header className="header">
         <span className="brand">LETO<span>.</span></span>
-        <span className="header-label">RESTAURANT & BAR</span>
+
+        <span className="header-label">
+          RESTAURANT & BAR
+        </span>
       </header>
 
       <section className="hero">
         <p className="eyebrow">TASTE THE MOMENT</p>
-        <h1>Добро пожаловать<br />в <span>LETO</span></h1>
-        <p className="hero-description">Откройте для себя наше меню</p>
+
+        <h1>
+          Вкусные моменты.<br />
+          <span>Стиль жизни.</span>
+        </h1>
+
+        <p className="hero-description">
+          Откройте меню LETO и найдите то,
+          что сделает ваш день особенным.
+        </p>
       </section>
 
       <section className="menu">
@@ -404,12 +353,69 @@ export default function App() {
           <h2>Наше меню</h2>
         </div>
 
+        <div
+          className="search-wrap"
+          style={{
+            position: 'relative',
+            marginBottom: 24
+          }}
+        >
+          <span
+            style={{
+              position: 'absolute',
+              left: 17,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: '#a99b70',
+              fontSize: 19,
+              pointerEvents: 'none'
+            }}
+          >
+            ⌕
+          </span>
+
+          <input
+            type="search"
+            className="admin-input"
+            aria-label="Поиск по меню"
+            placeholder="Найти блюдо или напиток..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              margin: 0,
+              padding: '16px 44px',
+              background: '#191a15',
+              borderRadius: 14,
+              borderColor: 'rgba(255,255,255,.08)'
+            }}
+          />
+
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              aria-label="Очистить поиск"
+              style={{
+                position: 'absolute',
+                right: 13,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'transparent',
+                border: 0,
+                color: '#a99b70',
+                fontSize: 20
+              }}
+            >
+              ×
+            </button>
+          )}
+        </div>
+
         <div className="categories">
           <button
             className={activeCategory === 'Все' ? 'category active' : 'category'}
             onClick={() => setActiveCategory('Все')}
           >
-            Все
+            Все <span>{categoryCount('Все')}</span>
           </button>
 
           {categories.map(c => (
@@ -418,9 +424,28 @@ export default function App() {
               className={activeCategory === c ? 'category active' : 'category'}
               onClick={() => setActiveCategory(c)}
             >
-              {c}
+              {c} <span>{categoryCount(c)}</span>
             </button>
           ))}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            margin: '0 0 17px',
+            color: '#918f84',
+            fontSize: 11
+          }}
+        >
+          <span>
+            {search ? 'Результаты поиска' : activeCategory === 'Все' ? 'Всё меню' : activeCategory}
+          </span>
+
+          <span>
+            {filteredProducts.length} {filteredProducts.length === 1 ? 'позиция' : 'позиций'}
+          </span>
         </div>
 
         <div className="products">
@@ -444,18 +469,61 @@ export default function App() {
                 <span className="price">
                   {p.price.toLocaleString('ru-RU')} ₸
                 </span>
+
                 <h3>{p.name}</h3>
                 <p>{p.description}</p>
               </div>
             </article>
           ))}
         </div>
+
+        {filteredProducts.length === 0 && (
+          <div
+            style={{
+              padding: '45px 20px',
+              textAlign: 'center',
+              background: '#191a15',
+              border: '1px solid rgba(255,255,255,.06)',
+              borderRadius: 18
+            }}
+          >
+            <div style={{ fontSize: 32, marginBottom: 14 }}>⌕</div>
+
+            <h3 style={{
+              fontFamily: 'Playfair Display, serif',
+              fontWeight: 400,
+              fontSize: 23,
+              margin: '0 0 10px'
+            }}>
+              Ничего не найдено
+            </h3>
+
+            <p style={{
+              color: '#918f84',
+              fontSize: 12,
+              lineHeight: 1.6
+            }}>
+              Попробуйте изменить запрос
+              или выбрать другую категорию.
+            </p>
+
+            <button
+              className="category"
+              onClick={() => {
+                setSearch('');
+                setActiveCategory('Все');
+              }}
+            >
+              Показать всё меню
+            </button>
+          </div>
+        )}
       </section>
 
       <footer>
         <span className="brand">LETO<span>.</span></span>
         <p>GOOD FOOD. GOOD MOOD.</p>
-        <small>© 2026 LETO Restaurant</small>
+        <small>© 2027 LETO Restaurant</small>
       </footer>
     </main>
   );
