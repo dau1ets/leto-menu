@@ -1,63 +1,189 @@
-```css
-/* ВЕСЬ ТВОЙ ТЕКУЩИЙ CSS ОСТАЁТСЯ БЕЗ ИЗМЕНЕНИЙ ДО БЛОКА LETO — AVAILABILITY STATUS */
-
-/* ========================================
-   LETO — FIX AVAILABILITY BADGE
-======================================== */
-
-.products .product,
-.admin-preview .product {
-  position: relative !important;
-  isolation: isolate;
+.availability-control {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 18px 0;
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #171811;
+  cursor: pointer;
 }
 
-.products .product > .availability-badge,
-.admin-preview .product > .availability-badge {
+.availability-control > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.availability-control-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.availability-control-text strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.availability-control-text small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.availability-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 30px;
+  background: #393a30;
+  transition: background 0.2s ease;
+}
+
+.availability-switch > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #aaa99e;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.availability-switch.is-on {
+  border-color: rgba(198,166,106,0.55);
+  background: var(--khaki);
+}
+
+.availability-switch.is-on > span {
+  transform: translateX(18px);
+  background: var(--gold-light);
+}
+
+.availability-control:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* МЕТКА — ВЕРХНИЙ ПРАВЫЙ УГОЛ КАРТОЧКИ */
+
+.product {
+  position: relative;
+}
+
+.product .availability-badge {
   position: absolute !important;
   top: 12px !important;
   right: 12px !important;
   bottom: auto !important;
   left: auto !important;
-  z-index: 100 !important;
+
+  z-index: 10 !important;
 
   display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  align-items: center;
+  justify-content: center;
 
-  width: max-content !important;
-  max-width: calc(100% - 24px) !important;
-  height: auto !important;
+  width: auto !important;
   margin: 0 !important;
   padding: 7px 10px !important;
 
-  border: 1px solid rgba(210,126,111,0.45) !important;
-  border-radius: 6px !important;
-  background: rgba(35,22,19,0.96) !important;
-  color: #efb5a9 !important;
+  border: 1px solid rgba(210,126,111,0.35);
+  border-radius: 6px;
+  background: rgba(35,22,19,0.95);
+  color: #efb5a9;
 
-  font-size: 9px !important;
-  font-weight: 700 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+  line-height: 1;
+  white-space: nowrap;
 
-  pointer-events: none !important;
-  transform: none !important;
+  pointer-events: none;
   backdrop-filter: blur(8px);
+  transform: none !important;
 }
 
-.products .product > .product-image,
-.admin-preview .product > .product-image {
-  position: relative !important;
-  z-index: 1 !important;
+.unavailable-badge {
+  color: #efb5a9;
 }
+
+/* Недоступное блюдо */
+
+.product-unavailable {
+  border-color: rgba(210,126,111,0.12);
+}
+
+.product-unavailable .product-image img {
+  filter: grayscale(0.45) brightness(0.65);
+}
+
+.product-unavailable .product-info {
+  opacity: 0.68;
+}
+
+.product-unavailable .product-arrow {
+  opacity: 0.4;
+}
+
+.product-unavailable:hover {
+  transform: none;
+  border-color: rgba(210,126,111,0.22);
+}
+
+/* Статус в списке админки */
+
+.admin-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.admin-availability.is-available {
+  color: #9eae78;
+}
+
+.admin-availability.is-unavailable {
+  color: #d98b80;
+}
+
+/* Метка в окне подробностей */
+
+.modal-unavailable {
+  position: static;
+  display: inline-flex;
+  margin: 0 0 13px;
+  pointer-events: auto;
+}
+
+/* Мобильная адаптация */
 
 @media (max-width: 520px) {
-  .products .product > .availability-badge,
-  .admin-preview .product > .availability-badge {
+  .availability-control {
+    padding: 13px;
+  }
+
+  .product .availability-badge {
     top: 9px !important;
     right: 9px !important;
+    bottom: auto !important;
+    left: auto !important;
     padding: 6px 8px !important;
-    font-size: 8px !important;
+    font-size: 8px;
+  }
+
+  .admin-product-actions .admin-edit {
+    white-space: nowrap;
   }
 }
 ```
