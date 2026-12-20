@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
 
 type Category = string;
 
@@ -40,81 +40,421 @@ function loadData<T>(key: string, fallback: T): T {
   }
 }
 
-// Сжатие фотографии перед сохранением в браузере
-function compressImage(file: File): Promise<string> {
+function canvasToImage(canvas: HTMLCanvasElement): Promise<string> {
   return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
+    const encode = (quality: number) => {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          reject(new Error('Ошибка обработки фотографии'));
+          return;
+        }
+
+        if (blob.size > 500 * 1024 && quality > 0.48) {
+          encode(quality - 0.1);
+          return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            resolve(reader.result);
+          } else {
+            reject(new Error('Не удалось сохранить фотографию'));
+          }
+        };
+
+        reader.onerror = () => reject(new Error('Ошибка чтения фотографии'));
+        reader.readAsDataURL(blob);
+      }, 'image/jpeg', quality);
+    };
+
+    encode(0.84);
+  });
+}
+
+// Редактор обрезки фотографии
+function CropEditor({
+  src,
+  onSave,
+  onCancel
+}: {
+  src: string;
+  onSave: (image: string) => void;
+  onCancel: () => void;
+}) {
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [saving, setSaving] = useState(false);
+
+  const frameRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const offsetRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
     const img = new Image();
 
     img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
+      setDimensions({
+        width: img.naturalWidth,
+        height: img.naturalHeight
+      });
+    };
 
+    img.src = src;
+  }, [src]);
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    pointerRef.current = {
+      x: event.clientX,
+      y: event.clientY
+    };
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+
+    const dx = event.clientX - pointerRef.current.x;
+    const dy = event.clientY - pointerRef.current.y;
+
+    pointerRef.current = {
+      x: event.clientX,
+      y: event.clientY
+    };
+
+    setOffset(prev => {
+      const next = { x: prev.x + dx, y: prev.y + dy };
+      offsetRef.current = next;
+      return next;
+    });
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  async function saveCrop() {
+    if (!dimensions.width || !dimensions.height || !frameRef.current) return;
+
+    setSaving(true);
+
+    try {
       const canvas = document.createElement('canvas');
-      const maxSize = 1000;
+      const outputWidth = 1000;
+      const outputHeight = 750;
 
-      let width = img.width;
-      let height = img.height;
-
-      if (width > height && width > maxSize) {
-        height = Math.round(height * maxSize / width);
-        width = maxSize;
-      } else if (height > maxSize) {
-        width = Math.round(width * maxSize / height);
-        height = maxSize;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = outputWidth;
+      canvas.height = outputHeight;
 
       const context = canvas.getContext('2d');
 
-      if (!context) {
-        reject(new Error('Не удалось обработать фотографию'));
-        return;
-      }
+      if (!context) throw new Error('Canvas недоступен');
 
-      context.drawImage(img, 0, 0, width, height);
+      const frameWidth = frameRef.current.getBoundingClientRect().width;
+      const frameHeight = frameWidth * 0.75;
 
-      const encode = (quality: number) => {
-        canvas.toBlob(blob => {
-          if (!blob) {
-            reject(new Error('Ошибка обработки фотографии'));
-            return;
-          }
+      const baseScale = Math.max(
+        frameWidth / dimensions.width,
+        frameHeight / dimensions.height
+      );
 
-          if (blob.size > 500 * 1024 && quality > 0.48) {
-            encode(quality - 0.1);
-            return;
-          }
+      const finalScale = baseScale * zoom;
 
-          const reader = new FileReader();
+      const imageWidth = dimensions.width * finalScale;
+      const imageHeight = dimensions.height * finalScale;
 
-          reader.onload = () => {
-            if (typeof reader.result === 'string') {
-              resolve(reader.result);
-            } else {
-              reject(new Error('Не удалось сохранить фотографию'));
-            }
-          };
+      const finalOffsetX = offset.x * outputWidth / frameWidth;
+      const finalOffsetY = offset.y * outputHeight / frameHeight;
 
-          reader.onerror = () => {
-            reject(new Error('Ошибка чтения фотографии'));
-          };
+      const drawWidth = imageWidth * outputWidth / frameWidth;
+      const drawHeight = imageHeight * outputHeight / frameHeight;
 
-          reader.readAsDataURL(blob);
-        }, 'image/jpeg', quality);
-      };
+      const x = (outputWidth - drawWidth) / 2 + finalOffsetX;
+      const y = (outputHeight - drawHeight) / 2 + finalOffsetY;
 
-      encode(0.82);
-    };
+      const img = imageRef.current;
 
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Не удалось открыть изображение'));
-    };
+      if (!img) throw new Error('Изображение не найдено');
 
-    img.src = objectUrl;
-  });
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, outputWidth, outputHeight);
+      context.drawImage(img, x, y, drawWidth, drawHeight);
+
+      const result = await canvasToImage(canvas);
+      onSave(result);
+    } catch {
+      alert('Не удалось обрезать фотографию. Попробуй другое изображение.');
+      setSaving(false);
+    }
+  }
+
+  const baseWidth = dimensions.width && frameRef.current
+    ? dimensions.width * Math.max(
+        320 / dimensions.width,
+        240 / dimensions.height
+      )
+    : 320;
+
+  const baseHeight = dimensions.width
+    ? dimensions.height * (baseWidth / dimensions.width)
+    : 240;
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 10000,
+        background: 'rgba(8,9,6,0.94)',
+        backdropFilter: 'blur(18px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 18,
+        overflowY: 'auto'
+      }}
+    >
+      <div style={{
+        width: '100%',
+        maxWidth: 440,
+        margin: 'auto',
+        padding: '22px 18px',
+        borderRadius: 18,
+        background: '#191a14',
+        border: '1px solid rgba(198,166,106,0.22)',
+        color: '#f4f1e8'
+      }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 8
+        }}>
+          <span style={{
+            fontSize: 10,
+            letterSpacing: 2,
+            color: '#c6a66a',
+            fontWeight: 700
+          }}>
+            LETO / PHOTO EDITOR
+          </span>
+
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={saving}
+            style={{
+              background: 'none',
+              border: 0,
+              color: '#aaa99e',
+              fontSize: 26,
+              cursor: 'pointer'
+            }}
+          >
+            ×
+          </button>
+        </div>
+
+        <h2 style={{
+          fontFamily: 'Playfair Display, serif',
+          fontSize: 28,
+          fontWeight: 500,
+          margin: '10px 0 6px'
+        }}>
+          Настройка <em>фото</em>
+        </h2>
+
+        <p style={{
+          fontSize: 12,
+          color: '#a09e91',
+          marginBottom: 20,
+          lineHeight: 1.5
+        }}>
+          Перемещай фотографию и настрой масштаб так, чтобы блюдо красиво смотрелось в карточке.
+        </p>
+
+        <div
+          ref={frameRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          style={{
+            position: 'relative',
+            width: '100%',
+            aspectRatio: '4 / 3',
+            overflow: 'hidden',
+            borderRadius: 12,
+            background: '#292a22',
+            border: '1px solid rgba(198,166,106,0.5)',
+            cursor: 'grab',
+            touchAction: 'none',
+            userSelect: 'none'
+          }}
+        >
+          {dimensions.width > 0 ? (
+            <img
+              ref={imageRef}
+              src={src}
+              alt="Обрезка фотографии"
+              draggable={false}
+              style={{
+                position: 'absolute',
+                width: baseWidth,
+                height: baseHeight,
+                maxWidth: 'none',
+                left: '50%',
+                top: '50%',
+                transform: `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
+                transformOrigin: 'center',
+                pointerEvents: 'none'
+              }}
+            />
+          ) : (
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'grid',
+              placeItems: 'center',
+              color: '#c6a66a',
+              fontSize: 12
+            }}>
+              Загружаем фотографию...
+            </div>
+          )}
+
+          <div style={{
+            position: 'absolute',
+            inset: 0,
+            border: '1px solid rgba(255,255,255,0.22)',
+            pointerEvents: 'none'
+          }} />
+
+          <div style={{
+            position: 'absolute',
+            inset: '33.33% 0',
+            borderTop: '1px solid rgba(255,255,255,0.2)',
+            borderBottom: '1px solid rgba(255,255,255,0.2)',
+            pointerEvents: 'none'
+          }} />
+
+          <div style={{
+            position: 'absolute',
+            inset: '0 33.33%',
+            borderLeft: '1px solid rgba(255,255,255,0.2)',
+            borderRight: '1px solid rgba(255,255,255,0.2)',
+            pointerEvents: 'none'
+          }} />
+        </div>
+
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginTop: 20,
+          marginBottom: 10
+        }}>
+          <span style={{ fontSize: 12, color: '#c5c2b5' }}>
+            Масштаб фотографии
+          </span>
+          <span style={{ fontSize: 12, color: '#c6a66a' }}>
+            {Math.round(zoom * 100)}%
+          </span>
+        </div>
+
+        <input
+          type="range"
+          min="1"
+          max="3"
+          step="0.01"
+          value={zoom}
+          onChange={e => setZoom(Number(e.target.value))}
+          style={{
+            width: '100%',
+            accentColor: '#c6a66a',
+            cursor: 'pointer'
+          }}
+        />
+
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginTop: 8,
+          color: '#858477',
+          fontSize: 10
+        }}>
+          <span>Перемещай фото пальцем или мышью</span>
+          <button
+            type="button"
+            onClick={() => {
+              setZoom(1);
+              setOffset({ x: 0, y: 0 });
+              offsetRef.current = { x: 0, y: 0 };
+            }}
+            style={{
+              background: 'none',
+              border: 0,
+              color: '#c6a66a',
+              cursor: 'pointer',
+              fontSize: 10
+            }}
+          >
+            Сбросить
+          </button>
+        </div>
+
+        <div style={{
+          display: 'flex',
+          gap: 10,
+          marginTop: 24
+        }}>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={saving}
+            style={{
+              flex: 1,
+              padding: 14,
+              borderRadius: 9,
+              background: '#292a22',
+              border: '1px solid rgba(198,166,106,0.2)',
+              color: '#e5e1d5',
+              cursor: 'pointer',
+              fontSize: 12
+            }}
+          >
+            Отмена
+          </button>
+
+          <button
+            type="button"
+            onClick={saveCrop}
+            disabled={saving || !dimensions.width}
+            style={{
+              flex: 1.5,
+              padding: 14,
+              borderRadius: 9,
+              background: '#c6a66a',
+              border: 0,
+              color: '#171810',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: 12,
+              opacity: saving ? 0.6 : 1
+            }}
+          >
+            {saving ? 'Сохраняем...' : 'Сохранить фото ✓'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
@@ -146,6 +486,7 @@ export default function App() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<Product | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [cropSource, setCropSource] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -181,6 +522,7 @@ export default function App() {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPreviewImage(null);
+        setCropSource('');
       }
     };
 
@@ -204,13 +546,12 @@ export default function App() {
     }
   }
 
-  // Выбор фотографии из галереи
+  // Выбор фотографии и открытие редактора обрезки
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
-    // Разрешаем изображения до 3 МБ
     if (file.size > 3 * 1024 * 1024) {
       alert('Фотография слишком большая. Максимальный размер — 3 МБ.');
       event.target.value = '';
@@ -226,12 +567,27 @@ export default function App() {
     setUploading(true);
 
     try {
-      const compressed = await compressImage(file);
-      setImage(compressed);
+      const objectUrl = URL.createObjectURL(file);
+
+      const img = new Image();
+
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        setCropSource(URL.createObjectURL(file));
+        setUploading(false);
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        setUploading(false);
+        alert('Не удалось открыть изображение.');
+      };
+
+      img.src = objectUrl;
     } catch {
-      alert('Не удалось загрузить фотографию. Попробуйте другое изображение.');
-    } finally {
       setUploading(false);
+      alert('Не удалось загрузить фотографию.');
+    } finally {
       event.target.value = '';
     }
   }
@@ -477,7 +833,7 @@ export default function App() {
                     color: '#c6a66a',
                     fontSize: 10
                   }}>
-                    ✓ Фотография выбрана
+                    ✓ Фотография обрезана и готова
                   </span>
                 </div>
               ) : (
@@ -527,20 +883,29 @@ export default function App() {
                 style={{ marginTop: 0 }}
               >
                 {uploading
-                  ? 'Обрабатываем фотографию...'
+                  ? 'Открываем фотографию...'
                   : image
                     ? 'Заменить фотографию ↗'
                     : 'Загрузить фотографию +'}
               </button>
 
               {image && (
-                <button
-                  type="button"
-                  className="admin-secondary"
-                  onClick={removeImage}
-                >
-                  Удалить фотографию
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="admin-secondary"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Обрезать заново
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-secondary"
+                    onClick={removeImage}
+                  >
+                    Удалить фотографию
+                  </button>
+                </>
               )}
 
               <p style={{
@@ -550,7 +915,7 @@ export default function App() {
                 lineHeight: 1.6
               }}>
                 JPG, PNG, WEBP. Максимальный размер исходного файла — 3 МБ.
-                Фотография автоматически сжимается перед сохранением.
+                Перед сохранением можно настроить положение и масштаб фотографии.
               </p>
             </div>
 
@@ -596,7 +961,7 @@ export default function App() {
             <button
               className="admin-primary"
               onClick={saveProduct}
-              disabled={uploading}
+              disabled={uploading || !!cropSource}
             >
               {editingId !== null ? 'Сохранить изменения ✓' : 'Добавить позицию +'}
             </button>
@@ -667,6 +1032,17 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        {cropSource && (
+          <CropEditor
+            src={cropSource}
+            onCancel={() => setCropSource('')}
+            onSave={croppedImage => {
+              setImage(croppedImage);
+              setCropSource('');
+            }}
+          />
+        )}
       </main>
     );
   }
