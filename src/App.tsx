@@ -1,4 +1,4 @@
-```tsx
+
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
 
 type Category = string;
@@ -32,13 +32,21 @@ const initialProducts: Product[] = [
   { id: 7, name: 'Chocolate Cake', category: 'Десерты', description: 'Нежный шоколадный десерт', price: 2200, emoji: '🍰', image: '', available: true }
 ];
 
+/* Слой занимает всю карточку и располагает метку в её правом верхнем углу */
+const badgeLayerStyle: React.CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  zIndex: 30,
+  pointerEvents: 'none'
+};
+
 const unavailableBadgeStyle: React.CSSProperties = {
   position: 'absolute',
   top: '12px',
   right: '12px',
   bottom: 'auto',
   left: 'auto',
-  zIndex: 20,
+  zIndex: 31,
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -46,7 +54,7 @@ const unavailableBadgeStyle: React.CSSProperties = {
   maxWidth: 'calc(100% - 24px)',
   padding: '7px 11px',
   borderRadius: '30px',
-  background: 'rgba(24, 25, 19, 0.94)',
+  background: 'rgba(24, 25, 19, 0.96)',
   border: '1px solid rgba(198, 166, 106, 0.48)',
   color: '#d6bd8c',
   fontSize: '10px',
@@ -54,7 +62,8 @@ const unavailableBadgeStyle: React.CSSProperties = {
   lineHeight: 1.2,
   letterSpacing: '0.35px',
   pointerEvents: 'none',
-  whiteSpace: 'nowrap'
+  whiteSpace: 'nowrap',
+  boxShadow: '0 3px 12px rgba(0,0,0,0.25)'
 };
 
 function loadData<T>(key: string, fallback: T): T {
@@ -968,12 +977,14 @@ export default function App() {
                 style={{ position: 'relative' }}
               >
                 {!available && (
-                  <span
-                    className="availability-badge unavailable-badge"
-                    style={unavailableBadgeStyle}
-                  >
-                    Нет в наличии
-                  </span>
+                  <div style={badgeLayerStyle}>
+                    <span
+                      className="availability-badge unavailable-badge"
+                      style={unavailableBadgeStyle}
+                    >
+                      Нет в наличии
+                    </span>
+                  </div>
                 )}
 
                 <div className="product-image">
@@ -1190,16 +1201,19 @@ export default function App() {
               key={p.id}
               style={{
                 animationDelay: `${index * 45}ms`,
-                position: 'relative'
+                position: 'relative',
+                isolation: 'isolate'
               }}
             >
               {p.available === false && (
-                <span
-                  className="availability-badge unavailable-badge"
-                  style={unavailableBadgeStyle}
-                >
-                  Нет в наличии
-                </span>
+                <div style={badgeLayerStyle}>
+                  <span
+                    className="availability-badge unavailable-badge"
+                    style={unavailableBadgeStyle}
+                  >
+                    Нет в наличии
+                  </span>
+                </div>
               )}
 
               <button
@@ -1304,7 +1318,13 @@ export default function App() {
               {previewImage.available === false && (
                 <span
                   className="availability-badge unavailable-badge modal-unavailable"
-                  style={{ ...unavailableBadgeStyle, position: 'relative', top: 'auto', right: 'auto', marginTop: 12 }}
+                  style={{
+                    ...unavailableBadgeStyle,
+                    position: 'relative',
+                    top: 'auto',
+                    right: 'auto',
+                    marginTop: 12
+                  }}
                 >
                   Нет в наличии
                 </span>
@@ -1317,4 +1337,3 @@ export default function App() {
     </main>
   );
 }
-```
