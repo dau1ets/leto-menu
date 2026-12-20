@@ -939,6 +939,12 @@ export default function App() {
             <div className="admin-preview">
               <p className="eyebrow">ПРЕДПРОСМОТР</p>
               <article className={`product ${available ? '' : 'product-unavailable'}`}>
+                {!available && (
+                  <span className="availability-badge unavailable-badge">
+                    Нет в наличии
+                  </span>
+                )}
+
                 <div className="product-image">
                   {formPreview.image && (
                     <img
@@ -950,12 +956,8 @@ export default function App() {
                     />
                   )}
                   <span className="image-fallback">{formPreview.emoji}</span>
-                  {!available && (
-                    <span className="availability-badge unavailable-badge">
-                      Нет в наличии
-                    </span>
-                  )}
                 </div>
+
                 <div className="product-info">
                   <span className="product-category">{formPreview.category}</span>
                   <h3>{formPreview.name}</h3>
@@ -1157,6 +1159,12 @@ export default function App() {
               key={p.id}
               style={{ animationDelay: `${index * 45}ms` }}
             >
+              {p.available === false && (
+                <span className="availability-badge unavailable-badge">
+                  Нет в наличии
+                </span>
+              )}
+
               <button
                 className="product-image"
                 type="button"
@@ -1174,12 +1182,6 @@ export default function App() {
                   />
                 )}
                 <span className="image-fallback">{p.emoji}</span>
-
-                {p.available === false && (
-                  <span className="availability-badge unavailable-badge">
-                    Нет в наличии
-                  </span>
-                )}
               </button>
 
               <div className="product-info">
