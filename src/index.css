@@ -1174,3 +1174,177 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ========================================
+   LETO — AVAILABILITY STATUS
+======================================== */
+
+/* Переключатель наличия в админке */
+
+.availability-control {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 18px 0;
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #171811;
+  cursor: pointer;
+}
+
+.availability-control > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.availability-control-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.availability-control-text strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.availability-control-text small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.availability-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 30px;
+  background: #393a30;
+  transition: background 0.2s ease;
+}
+
+.availability-switch > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #aaa99e;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.availability-switch.is-on {
+  border-color: rgba(198,166,106,0.55);
+  background: var(--khaki);
+}
+
+.availability-switch.is-on > span {
+  transform: translateX(18px);
+  background: var(--gold-light);
+}
+
+.availability-control:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* Метка на фотографии */
+
+.availability-badge {
+  position: absolute;
+  z-index: 3;
+  left: 9px;
+  bottom: 9px;
+  padding: 7px 10px;
+  border: 1px solid rgba(210,126,111,0.35);
+  border-radius: 6px;
+  background: rgba(35,22,19,0.92);
+  color: #efb5a9;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+  line-height: 1;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.unavailable-badge {
+  color: #efb5a9;
+}
+
+/* Недоступное блюдо */
+
+.product-unavailable {
+  border-color: rgba(210,126,111,0.12);
+}
+
+.product-unavailable .product-image img {
+  filter: grayscale(0.45) brightness(0.65);
+}
+
+.product-unavailable .product-info {
+  opacity: 0.68;
+}
+
+.product-unavailable .product-arrow {
+  opacity: 0.4;
+}
+
+.product-unavailable:hover {
+  transform: none;
+  border-color: rgba(210,126,111,0.22);
+}
+
+/* Статус в списке админки */
+
+.admin-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.admin-availability.is-available {
+  color: #9eae78;
+}
+
+.admin-availability.is-unavailable {
+  color: #d98b80;
+}
+
+/* Метка в окне подробностей */
+
+.modal-unavailable {
+  position: static;
+  display: inline-flex;
+  margin: 0 0 13px;
+  pointer-events: auto;
+}
+
+/* Мобильная адаптация */
+
+@media (max-width: 520px) {
+  .availability-control {
+    padding: 13px;
+  }
+
+  .availability-badge {
+    left: 6px;
+    bottom: 6px;
+    padding: 6px 7px;
+    font-size: 8px;
+  }
+
+  .admin-product-actions .admin-edit {
+    white-space: nowrap;
+  }
+}
