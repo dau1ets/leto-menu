@@ -50,9 +50,11 @@ export default function App() {
   );
 
   const [activeCategory, setActiveCategory] = useState('Все');
+
   const [isAdmin, setIsAdmin] = useState(
     window.location.pathname.replace(/\/+$/, '') === '/letoadmin26'
   );
+
   const [loggedIn, setLoggedIn] = useState(false);
 
   const [newCategory, setNewCategory] = useState('');
@@ -62,6 +64,8 @@ export default function App() {
   const [emoji, setEmoji] = useState('🍽️');
   const [image, setImage] = useState('');
   const [category, setCategory] = useState('');
+
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   useEffect(() => {
     localStorage.setItem('leto_categories', JSON.stringify(categories));
@@ -75,8 +79,10 @@ export default function App() {
     const handleBack = () => {
       const admin =
         window.location.pathname.replace(/\/+$/, '') === '/letoadmin26';
+
       setIsAdmin(admin);
       setLoggedIn(false);
+      cancelEdit();
     };
 
     window.addEventListener('popstate', handleBack);
@@ -87,6 +93,7 @@ export default function App() {
     window.history.pushState({}, '', '/');
     setIsAdmin(false);
     setLoggedIn(false);
+    cancelEdit();
   }
 
   function login() {
@@ -97,6 +104,20 @@ export default function App() {
     } else if (password !== null) {
       alert('Неверный пароль');
     }
+  }
+
+  function resetForm() {
+    setName('');
+    setDescription('');
+    setPrice('');
+    setEmoji('🍽️');
+    setImage('');
+    setCategory('');
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    resetForm();
   }
 
   function addProduct() {
@@ -117,18 +138,60 @@ export default function App() {
 
     setProducts(prev => [...prev, product]);
 
-    setName('');
-    setDescription('');
-    setPrice('');
-    setEmoji('🍽️');
-    setImage('');
+    resetForm();
 
     alert('Блюдо добавлено!');
+  }
+
+  function startEdit(product: Product) {
+    setEditingId(product.id);
+    setName(product.name);
+    setDescription(product.description);
+    setPrice(String(product.price));
+    setEmoji(product.emoji);
+    setImage(product.image);
+    setCategory(product.category);
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  }
+
+  function saveEdit() {
+    if (!name.trim() || !category || !price || Number(price) <= 0) {
+      alert('Заполните название, категорию и цену');
+      return;
+    }
+
+    setProducts(prev =>
+      prev.map(p =>
+        p.id === editingId
+          ? {
+              ...p,
+              name: name.trim(),
+              category,
+              description: description.trim(),
+              price: Number(price),
+              emoji,
+              image: image.trim()
+            }
+          : p
+      )
+    );
+
+    cancelEdit();
+
+    alert('Изменения сохранены!');
   }
 
   function deleteProduct(id: number) {
     if (confirm('Удалить эту позицию?')) {
       setProducts(prev => prev.filter(p => p.id !== id));
+
+      if (editingId === id) {
+        cancelEdit();
+      }
     }
   }
 
@@ -154,6 +217,14 @@ export default function App() {
 
     if (confirm(`Удалить категорию «${value}»?`)) {
       setCategories(prev => prev.filter(c => c !== value));
+
+      if (category === value) {
+        setCategory('');
+      }
+
+      if (activeCategory === value) {
+        setActiveCategory('Все');
+      }
     }
   }
 
@@ -194,39 +265,81 @@ export default function App() {
           <h1 className="admin-title">Управление меню</h1>
 
           <div className="admin-section">
-            <h2>Добавить позицию</h2>
+            <h2>{editingId !== null ? 'Редактировать позицию' : 'Добавить позицию'}</h2>
 
-            <input className="admin-input" placeholder="Название блюда"
-              value={name} onChange={e => setName(e.target.value)} />
+            <input
+              className="admin-input"
+              placeholder="Название блюда"
+              value={name}
+              onChange={e => setName(e.target.value)}
+            />
 
-            <textarea className="admin-input" placeholder="Описание блюда"
-              value={description} onChange={e => setDescription(e.target.value)} />
+            <textarea
+              className="admin-input"
+              placeholder="Описание блюда"
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+            />
 
-            <input className="admin-input" placeholder="Цена в тенге"
-              type="number" value={price} onChange={e => setPrice(e.target.value)} />
+            <input
+              className="admin-input"
+              placeholder="Цена в тенге"
+              type="number"
+              value={price}
+              onChange={e => setPrice(e.target.value)}
+            />
 
-            <input className="admin-input" placeholder="Эмодзи блюда 🍕"
-              value={emoji} onChange={e => setEmoji(e.target.value)} />
+            <input
+              className="admin-input"
+              placeholder="Эмодзи блюда 🍕"
+              value={emoji}
+              onChange={e => setEmoji(e.target.value)}
+            />
 
-            <input className="admin-input" placeholder="Ссылка на фото блюда"
-              value={image} onChange={e => setImage(e.target.value)} />
+            <input
+              className="admin-input"
+              placeholder="Ссылка на фото блюда"
+              value={image}
+              onChange={e => setImage(e.target.value)}
+            />
 
-            <select className="admin-input" value={category}
-              onChange={e => setCategory(e.target.value)}>
+            <select
+              className="admin-input"
+              value={category}
+              onChange={e => setCategory(e.target.value)}
+            >
               <option value="">Выберите категорию</option>
-              {categories.map(c => <option key={c} value={c}>{c}</option>)}
+              {categories.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
             </select>
 
-            <button className="admin-primary" onClick={addProduct}>
-              + Добавить блюдо
-            </button>
+            {editingId !== null ? (
+              <>
+                <button className="admin-primary" onClick={saveEdit}>
+                  Сохранить изменения
+                </button>
+
+                <button className="admin-delete" onClick={cancelEdit}>
+                  Отмена редактирования
+                </button>
+              </>
+            ) : (
+              <button className="admin-primary" onClick={addProduct}>
+                + Добавить блюдо
+              </button>
+            )}
           </div>
 
           <div className="admin-section">
             <h2>Категории</h2>
 
-            <input className="admin-input" placeholder="Название новой категории"
-              value={newCategory} onChange={e => setNewCategory(e.target.value)} />
+            <input
+              className="admin-input"
+              placeholder="Название новой категории"
+              value={newCategory}
+              onChange={e => setNewCategory(e.target.value)}
+            />
 
             <button className="admin-primary" onClick={addCategory}>
               + Добавить категорию
@@ -248,9 +361,22 @@ export default function App() {
             {products.map(p => (
               <div className="admin-row" key={p.id}>
                 <span>{p.emoji} {p.name}</span>
-                <button className="admin-delete" onClick={() => deleteProduct(p.id)}>
-                  Удалить
-                </button>
+
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    className="category"
+                    onClick={() => startEdit(p)}
+                  >
+                    Изменить
+                  </button>
+
+                  <button
+                    className="admin-delete"
+                    onClick={() => deleteProduct(p.id)}
+                  >
+                    Удалить
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -279,15 +405,19 @@ export default function App() {
         </div>
 
         <div className="categories">
-          <button className={activeCategory === 'Все' ? 'category active' : 'category'}
-            onClick={() => setActiveCategory('Все')}>
+          <button
+            className={activeCategory === 'Все' ? 'category active' : 'category'}
+            onClick={() => setActiveCategory('Все')}
+          >
             Все
           </button>
 
           {categories.map(c => (
-            <button key={c}
+            <button
+              key={c}
               className={activeCategory === c ? 'category active' : 'category'}
-              onClick={() => setActiveCategory(c)}>
+              onClick={() => setActiveCategory(c)}
+            >
               {c}
             </button>
           ))}
