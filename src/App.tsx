@@ -1,10 +1,12 @@
 
 import { useEffect, useState } from 'react';
 
+type Category = string;
+
 type Product = {
   id: number;
   name: string;
-  category: string;
+  category: Category;
   description: string;
   price: number;
   emoji: string;
@@ -21,7 +23,7 @@ const initialCategories = [
 
 const initialProducts: Product[] = [
   { id: 1, name: 'LETO Breakfast', category: 'Завтраки', description: 'Идеальное начало дня', price: 3500, emoji: '🍳', image: '' },
-  { id: 2, name: 'Avocado Toast', category: 'Завтраки', description: 'Авокадо, тост и яйцо', price: 2800, emoji: '🥑', image: '' },
+  { id: 2, name: 'Avocado Toast', category: 'Завтраки', description: 'Авокадо, тост, яйцо', price: 2800, emoji: '🥑', image: '' },
   { id: 3, name: 'Beef Steak', category: 'Основные блюда', description: 'Сочный стейк с гарниром', price: 6500, emoji: '🥩', image: '' },
   { id: 4, name: 'Pasta Alfredo', category: 'Основные блюда', description: 'Паста в сливочном соусе', price: 3900, emoji: '🍝', image: '' },
   { id: 5, name: 'Caesar Salad', category: 'Закуски', description: 'Классический салат Цезарь', price: 3200, emoji: '🥗', image: '' },
@@ -39,7 +41,7 @@ function loadData<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  const [categories, setCategories] = useState<string[]>(
+  const [categories, setCategories] = useState<Category[]>(
     () => loadData('leto_categories', initialCategories)
   );
 
@@ -48,11 +50,9 @@ export default function App() {
   );
 
   const [activeCategory, setActiveCategory] = useState('Все');
-
   const [isAdmin, setIsAdmin] = useState(
     window.location.pathname.replace(/\/+$/, '') === '/letoadmin26'
   );
-
   const [loggedIn, setLoggedIn] = useState(false);
 
   const [newCategory, setNewCategory] = useState('');
@@ -73,9 +73,9 @@ export default function App() {
 
   useEffect(() => {
     const handleBack = () => {
-      setIsAdmin(
-        window.location.pathname.replace(/\/+$/, '') === '/letoadmin26'
-      );
+      const admin =
+        window.location.pathname.replace(/\/+$/, '') === '/letoadmin26';
+      setIsAdmin(admin);
       setLoggedIn(false);
     };
 
@@ -116,13 +116,14 @@ export default function App() {
     };
 
     setProducts(prev => [...prev, product]);
+
     setName('');
     setDescription('');
     setPrice('');
     setEmoji('🍽️');
     setImage('');
 
-    alert('Блюдо добавлено');
+    alert('Блюдо добавлено!');
   }
 
   function deleteProduct(id: number) {
@@ -162,21 +163,18 @@ export default function App() {
 
   if (isAdmin && !loggedIn) {
     return (
-      <main className="app admin-app">
+      <main className="app">
         <header className="header">
           <span className="brand">LETO<span>.</span></span>
-          <button className="header-action" onClick={openMenu}>
-            В меню ↗
-          </button>
+          <button className="category" onClick={openMenu}>В меню</button>
         </header>
 
-        <section className="admin-login">
-          <div className="admin-emblem">L</div>
-          <span className="eyebrow">PRIVATE ACCESS</span>
-          <h1>Панель<br />администратора</h1>
-          <p>Управление меню ресторана LETO</p>
+        <section className="hero">
+          <p className="eyebrow">PRIVATE ACCESS</p>
+          <h1>Панель<br /><span>администратора</span></h1>
+          <p className="hero-description">Управление меню ресторана</p>
           <button className="admin-primary" onClick={login}>
-            Войти в систему →
+            Войти в админку
           </button>
         </section>
       </main>
@@ -185,17 +183,15 @@ export default function App() {
 
   if (isAdmin) {
     return (
-      <main className="app admin-app">
+      <main className="app">
         <header className="header">
           <span className="brand">LETO<span>.</span></span>
-          <button className="header-action" onClick={openMenu}>
-            В меню ↗
-          </button>
+          <button className="category" onClick={openMenu}>В меню</button>
         </header>
 
-        <section className="admin-content">
-          <span className="eyebrow">CONTROL PANEL / LETO</span>
-          <h1>Управление<br /><i>меню ресторана</i></h1>
+        <section className="menu">
+          <p className="eyebrow">CONTROL PANEL</p>
+          <h1 className="admin-title">Управление меню</h1>
 
           <div className="admin-section">
             <h2>Добавить позицию</h2>
@@ -212,7 +208,7 @@ export default function App() {
             <input className="admin-input" placeholder="Эмодзи блюда 🍕"
               value={emoji} onChange={e => setEmoji(e.target.value)} />
 
-            <input className="admin-input" placeholder="Ссылка на фото"
+            <input className="admin-input" placeholder="Ссылка на фото блюда"
               value={image} onChange={e => setImage(e.target.value)} />
 
             <select className="admin-input" value={category}
@@ -229,7 +225,7 @@ export default function App() {
           <div className="admin-section">
             <h2>Категории</h2>
 
-            <input className="admin-input" placeholder="Название категории"
+            <input className="admin-input" placeholder="Название новой категории"
               value={newCategory} onChange={e => setNewCategory(e.target.value)} />
 
             <button className="admin-primary" onClick={addCategory}>
@@ -268,36 +264,28 @@ export default function App() {
       <header className="header">
         <span className="brand">LETO<span>.</span></span>
         <span className="header-label">RESTAURANT & BAR</span>
-        <a href="#menu" className="header-menu-link">MENU ↗</a>
       </header>
 
       <section className="hero">
-        <span className="hero-label">WELCOME TO LETO</span>
-        <h1>TASTE<br />THE <i>MOMENT.</i></h1>
-        <p>Добро пожаловать в LETO</p>
-        <a href="#menu" className="hero-button">Открыть меню <span>↘</span></a>
-        <div className="hero-decoration">L</div>
+        <p className="eyebrow">TASTE THE MOMENT</p>
+        <h1>Добро пожаловать<br />в <span>LETO</span></h1>
+        <p className="hero-description">Откройте для себя наше меню</p>
       </section>
 
-      <section className="menu" id="menu">
-        <div className="menu-heading">
-          <div>
-            <span className="eyebrow">OUR MENU</span>
-            <h2>Выбери свой <i>вкус</i></h2>
-          </div>
-          <span className="menu-count">{filteredProducts.length} позиций</span>
+      <section className="menu">
+        <div className="section-heading">
+          <p className="eyebrow">OUR SELECTION</p>
+          <h2>Наше меню</h2>
         </div>
 
         <div className="categories">
-          <button
-            className={activeCategory === 'Все' ? 'category active' : 'category'}
+          <button className={activeCategory === 'Все' ? 'category active' : 'category'}
             onClick={() => setActiveCategory('Все')}>
             Все
           </button>
 
           {categories.map(c => (
-            <button
-              key={c}
+            <button key={c}
               className={activeCategory === c ? 'category active' : 'category'}
               onClick={() => setActiveCategory(c)}>
               {c}
@@ -323,31 +311,21 @@ export default function App() {
               </div>
 
               <div className="product-info">
-                <div className="product-top">
-                  <h3>{p.name}</h3>
-                  <span className="price">
-                    {p.price.toLocaleString('ru-RU')} ₸
-                  </span>
-                </div>
+                <span className="price">
+                  {p.price.toLocaleString('ru-RU')} ₸
+                </span>
+                <h3>{p.name}</h3>
                 <p>{p.description}</p>
-                <span className="product-category">{p.category}</span>
               </div>
             </article>
           ))}
         </div>
-
-        {filteredProducts.length === 0 && (
-          <div className="empty-menu">
-            <p>В этой категории пока нет блюд</p>
-          </div>
-        )}
       </section>
 
-      <footer className="footer">
-        <span className="footer-brand">LETO.</span>
-        <p>TASTE THE MOMENT</p>
-        <span>RESTAURANT & BAR</span>
-        <small>© 2026 LETO</small>
+      <footer>
+        <span className="brand">LETO<span>.</span></span>
+        <p>GOOD FOOD. GOOD MOOD.</p>
+        <small>© 2026 LETO Restaurant</small>
       </footer>
     </main>
   );
