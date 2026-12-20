@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
 type Category = string;
 
@@ -40,6 +40,83 @@ function loadData<T>(key: string, fallback: T): T {
   }
 }
 
+// Сжатие фотографии перед сохранением в браузере
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      const canvas = document.createElement('canvas');
+      const maxSize = 1000;
+
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height && width > maxSize) {
+        height = Math.round(height * maxSize / width);
+        width = maxSize;
+      } else if (height > maxSize) {
+        width = Math.round(width * maxSize / height);
+        height = maxSize;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const context = canvas.getContext('2d');
+
+      if (!context) {
+        reject(new Error('Не удалось обработать фотографию'));
+        return;
+      }
+
+      context.drawImage(img, 0, 0, width, height);
+
+      const encode = (quality: number) => {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            reject(new Error('Ошибка обработки фотографии'));
+            return;
+          }
+
+          if (blob.size > 500 * 1024 && quality > 0.48) {
+            encode(quality - 0.1);
+            return;
+          }
+
+          const reader = new FileReader();
+
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              resolve(reader.result);
+            } else {
+              reject(new Error('Не удалось сохранить фотографию'));
+            }
+          };
+
+          reader.onerror = () => {
+            reject(new Error('Ошибка чтения фотографии'));
+          };
+
+          reader.readAsDataURL(blob);
+        }, 'image/jpeg', quality);
+      };
+
+      encode(0.82);
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Не удалось открыть изображение'));
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 export default function App() {
   const [categories, setCategories] = useState<Category[]>(
     () => loadData('leto_categories', initialCategories)
@@ -68,13 +145,24 @@ export default function App() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<Product | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    localStorage.setItem('leto_categories', JSON.stringify(categories));
+    try {
+      localStorage.setItem('leto_categories', JSON.stringify(categories));
+    } catch {
+      alert('Не удалось сохранить категории в браузере.');
+    }
   }, [categories]);
 
   useEffect(() => {
-    localStorage.setItem('leto_products', JSON.stringify(products));
+    try {
+      localStorage.setItem('leto_products', JSON.stringify(products));
+    } catch {
+      alert('Не хватило места в хранилище браузера. Уменьшите количество фотографий или их размер.');
+    }
   }, [products]);
 
   useEffect(() => {
@@ -116,6 +204,45 @@ export default function App() {
     }
   }
 
+  // Выбор фотографии из галереи
+  async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    // Разрешаем изображения до 3 МБ
+    if (file.size > 3 * 1024 * 1024) {
+      alert('Фотография слишком большая. Максимальный размер — 3 МБ.');
+      event.target.value = '';
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      alert('Выберите файл изображения.');
+      event.target.value = '';
+      return;
+    }
+
+    setUploading(true);
+
+    try {
+      const compressed = await compressImage(file);
+      setImage(compressed);
+    } catch {
+      alert('Не удалось загрузить фотографию. Попробуйте другое изображение.');
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  }
+
+  function removeImage() {
+    setImage('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
   function resetForm() {
     setName('');
     setDescription('');
@@ -124,6 +251,10 @@ export default function App() {
     setImage('');
     setCategory('');
     setEditingId(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   }
 
   function saveProduct() {
@@ -310,12 +441,118 @@ export default function App() {
               onChange={e => setEmoji(e.target.value)}
             />
 
-            <input
-              className="admin-input"
-              placeholder="Ссылка на фотографию"
-              value={image}
-              onChange={e => setImage(e.target.value)}
-            />
+            <div style={{
+              margin: '18px 0',
+              padding: '17px',
+              border: '1px solid rgba(198,166,106,0.2)',
+              borderRadius: '12px',
+              background: '#171811'
+            }}>
+              <p className="eyebrow" style={{ marginBottom: 12 }}>
+                ФОТОГРАФИЯ БЛЮДА
+              </p>
+
+              {image ? (
+                <div style={{
+                  position: 'relative',
+                  width: '100%',
+                  maxWidth: '260px',
+                  marginBottom: 15
+                }}>
+                  <img
+                    src={image}
+                    alt="Предпросмотр фотографии"
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      aspectRatio: '4 / 3',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      border: '1px solid rgba(198,166,106,0.25)'
+                    }}
+                  />
+                  <span style={{
+                    display: 'block',
+                    marginTop: 8,
+                    color: '#c6a66a',
+                    fontSize: 10
+                  }}>
+                    ✓ Фотография выбрана
+                  </span>
+                </div>
+              ) : (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '100%',
+                  maxWidth: '260px',
+                  aspectRatio: '4 / 3',
+                  marginBottom: 15,
+                  border: '1px dashed rgba(198,166,106,0.3)',
+                  borderRadius: '10px',
+                  background: '#202119',
+                  color: '#a09e91',
+                  fontSize: 12,
+                  textAlign: 'center'
+                }}>
+                  Фото пока не выбрано
+                </div>
+              )}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                disabled={uploading}
+                style={{
+                  position: 'absolute',
+                  width: 1,
+                  height: 1,
+                  padding: 0,
+                  margin: -1,
+                  overflow: 'hidden',
+                  clip: 'rect(0, 0, 0, 0)',
+                  whiteSpace: 'nowrap',
+                  border: 0
+                }}
+              />
+
+              <button
+                type="button"
+                className="admin-primary"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                style={{ marginTop: 0 }}
+              >
+                {uploading
+                  ? 'Обрабатываем фотографию...'
+                  : image
+                    ? 'Заменить фотографию ↗'
+                    : 'Загрузить фотографию +'}
+              </button>
+
+              {image && (
+                <button
+                  type="button"
+                  className="admin-secondary"
+                  onClick={removeImage}
+                >
+                  Удалить фотографию
+                </button>
+              )}
+
+              <p style={{
+                margin: '12px 0 0',
+                color: '#888779',
+                fontSize: 10,
+                lineHeight: 1.6
+              }}>
+                JPG, PNG, WEBP. Максимальный размер исходного файла — 3 МБ.
+                Фотография автоматически сжимается перед сохранением.
+              </p>
+            </div>
 
             <select
               className="admin-input"
@@ -341,7 +578,7 @@ export default function App() {
                       }}
                     />
                   )}
-                  <span>{formPreview.emoji}</span>
+                  <span className="image-fallback">{formPreview.emoji}</span>
                 </div>
                 <div className="product-info">
                   <span className="product-category">{formPreview.category}</span>
@@ -356,7 +593,11 @@ export default function App() {
               </article>
             </div>
 
-            <button className="admin-primary" onClick={saveProduct}>
+            <button
+              className="admin-primary"
+              onClick={saveProduct}
+              disabled={uploading}
+            >
               {editingId !== null ? 'Сохранить изменения ✓' : 'Добавить позицию +'}
             </button>
 
@@ -540,9 +781,6 @@ export default function App() {
                   />
                 )}
                 <span className="image-fallback">{p.emoji}</span>
-                <span className="image-number">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
               </button>
 
               <div className="product-info">
