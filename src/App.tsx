@@ -76,15 +76,13 @@ export default function App() {
 
   useEffect(() => {
     const handleBack = () => {
-      const admin =
-        window.location.pathname.replace(/\/+$/, '') === '/letoadmin26';
-
-      setIsAdmin(admin);
+      setIsAdmin(
+        window.location.pathname.replace(/\/+$/, '') === '/letoadmin26'
+      );
       setLoggedIn(false);
     };
 
     window.addEventListener('popstate', handleBack);
-
     return () => window.removeEventListener('popstate', handleBack);
   }, []);
 
@@ -179,30 +177,19 @@ export default function App() {
     });
   }, [products, activeCategory, search]);
 
-  function categoryCount(value: string) {
-    if (value === 'Все') return products.length;
-
-    return products.filter(p => p.category === value).length;
-  }
-
   if (isAdmin && !loggedIn) {
     return (
-      <main className="app">
+      <main className="app admin-page">
         <header className="header">
-          <span className="brand">LETO<span>.</span></span>
-          <button className="category" onClick={openMenu}>В меню</button>
+          <a className="brand" href="/">LETO<span>.</span></a>
+          <button className="admin-back" onClick={openMenu}>Вернуться в меню ↗</button>
         </header>
 
-        <section className="hero">
+        <section className="admin-login">
           <p className="eyebrow">PRIVATE ACCESS</p>
-          <h1>Панель<br /><span>администратора</span></h1>
-          <p className="hero-description">
-            Управление меню ресторана
-          </p>
-
-          <button className="admin-primary" onClick={login}>
-            Войти в админку
-          </button>
+          <h1>Пространство<br /><em>LETO.</em></h1>
+          <p>Управление ресторанным меню</p>
+          <button className="admin-primary" onClick={login}>Войти в панель ↗</button>
         </section>
       </main>
     );
@@ -210,92 +197,59 @@ export default function App() {
 
   if (isAdmin) {
     return (
-      <main className="app">
+      <main className="app admin-page">
         <header className="header">
-          <span className="brand">LETO<span>.</span></span>
-          <button className="category" onClick={openMenu}>В меню</button>
+          <a className="brand" href="/">LETO<span>.</span></a>
+          <button className="admin-back" onClick={openMenu}>В меню ↗</button>
         </header>
 
-        <section className="menu">
-          <p className="eyebrow">CONTROL PANEL</p>
-          <h1 className="admin-title">Управление меню</h1>
+        <section className="admin-main">
+          <p className="eyebrow">LETO / MANAGEMENT</p>
+          <h1>Управление<br /><em>меню</em></h1>
 
           <div className="admin-section">
-            <h2>Добавить позицию</h2>
+            <h2>Новая позиция</h2>
 
-            <input
-              className="admin-input"
-              placeholder="Название блюда"
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
+            <input className="admin-input" placeholder="Название блюда"
+              value={name} onChange={e => setName(e.target.value)} />
 
-            <textarea
-              className="admin-input"
-              placeholder="Описание блюда"
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-            />
+            <textarea className="admin-input" placeholder="Описание блюда"
+              value={description} onChange={e => setDescription(e.target.value)} />
 
-            <input
-              className="admin-input"
-              placeholder="Цена в тенге"
-              type="number"
-              value={price}
-              onChange={e => setPrice(e.target.value)}
-            />
+            <input className="admin-input" placeholder="Цена в тенге"
+              type="number" value={price} onChange={e => setPrice(e.target.value)} />
 
-            <input
-              className="admin-input"
-              placeholder="Эмодзи блюда 🍕"
-              value={emoji}
-              onChange={e => setEmoji(e.target.value)}
-            />
+            <input className="admin-input" placeholder="Эмодзи блюда"
+              value={emoji} onChange={e => setEmoji(e.target.value)} />
 
-            <input
-              className="admin-input"
-              placeholder="Ссылка на фото блюда"
-              value={image}
-              onChange={e => setImage(e.target.value)}
-            />
+            <input className="admin-input" placeholder="Ссылка на фотографию"
+              value={image} onChange={e => setImage(e.target.value)} />
 
-            <select
-              className="admin-input"
-              value={category}
-              onChange={e => setCategory(e.target.value)}
-            >
+            <select className="admin-input" value={category}
+              onChange={e => setCategory(e.target.value)}>
               <option value="">Выберите категорию</option>
-              {categories.map(c => (
-                <option key={c} value={c}>{c}</option>
-              ))}
+              {categories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
 
             <button className="admin-primary" onClick={addProduct}>
-              + Добавить блюдо
+              Добавить позицию +
             </button>
           </div>
 
           <div className="admin-section">
-            <h2>Категории</h2>
+            <h2>Категории меню</h2>
 
-            <input
-              className="admin-input"
-              placeholder="Название новой категории"
-              value={newCategory}
-              onChange={e => setNewCategory(e.target.value)}
-            />
+            <input className="admin-input" placeholder="Новая категория"
+              value={newCategory} onChange={e => setNewCategory(e.target.value)} />
 
             <button className="admin-primary" onClick={addCategory}>
-              + Добавить категорию
+              Создать категорию +
             </button>
 
             {categories.map(c => (
               <div className="admin-row" key={c}>
                 <span>{c}</span>
-                <button
-                  className="admin-delete"
-                  onClick={() => deleteCategory(c)}
-                >
+                <button className="admin-delete" onClick={() => deleteCategory(c)}>
                   Удалить
                 </button>
               </div>
@@ -303,16 +257,12 @@ export default function App() {
           </div>
 
           <div className="admin-section">
-            <h2>Позиции меню ({products.length})</h2>
+            <h2>Все позиции меню</h2>
 
             {products.map(p => (
               <div className="admin-row" key={p.id}>
-                <span>{p.emoji} {p.name}</span>
-
-                <button
-                  className="admin-delete"
-                  onClick={() => deleteProduct(p.id)}
-                >
+                <span>{p.emoji} {p.name} · {p.price.toLocaleString('ru-RU')} ₸</span>
+                <button className="admin-delete" onClick={() => deleteProduct(p.id)}>
                   Удалить
                 </button>
               </div>
@@ -326,85 +276,58 @@ export default function App() {
   return (
     <main className="app">
       <header className="header">
-        <span className="brand">LETO<span>.</span></span>
+        <a className="brand" href="/">LETO<span>.</span></a>
 
-        <span className="header-label">
-          RESTAURANT & BAR
-        </span>
+        <div className="header-right">
+          <span className="header-label">RESTAURANT</span>
+          <span className="header-dot" />
+          <span className="header-label">TARAZ</span>
+        </div>
       </header>
 
       <section className="hero">
-        <p className="eyebrow">TASTE THE MOMENT</p>
+        <div className="hero-topline">
+          <span>EST. WITH LOVE</span>
+          <span>MENU · 2027</span>
+        </div>
 
         <h1>
-          Вкусные моменты.<br />
-          <span>Стиль жизни.</span>
+          Вкус лета.<br />
+          <em>Вне времени.</em>
         </h1>
 
         <p className="hero-description">
-          Откройте меню LETO и найдите то,
-          что сделает ваш день особенным.
+          Хорошая кухня. Красивые моменты.<br />
+          Добро пожаловать в LETO.
         </p>
+
+        <a className="hero-link" href="#menu">
+          ОТКРЫТЬ МЕНЮ <span>↓</span>
+        </a>
+
+        <div className="hero-decoration">L.</div>
       </section>
 
-      <section className="menu">
-        <div className="section-heading">
-          <p className="eyebrow">OUR SELECTION</p>
-          <h2>Наше меню</h2>
+      <section className="menu" id="menu">
+        <div className="menu-intro">
+          <div>
+            <p className="eyebrow">ИСКУССТВО ВКУСА</p>
+            <h2>Наше <em>меню</em></h2>
+          </div>
+          <p className="menu-note">Выбирайте настроение.<br />Мы позаботимся об остальном.</p>
         </div>
 
-        <div
-          className="search-wrap"
-          style={{
-            position: 'relative',
-            marginBottom: 24
-          }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              left: 17,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#a99b70',
-              fontSize: 19,
-              pointerEvents: 'none'
-            }}
-          >
-            ⌕
-          </span>
-
+        <div className="search-wrap">
+          <span className="search-icon">⌕</span>
           <input
+            className="menu-search"
             type="search"
-            className="admin-input"
-            aria-label="Поиск по меню"
-            placeholder="Найти блюдо или напиток..."
+            placeholder="Что сегодня по вкусу?"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            style={{
-              margin: 0,
-              padding: '16px 44px',
-              background: '#191a15',
-              borderRadius: 14,
-              borderColor: 'rgba(255,255,255,.08)'
-            }}
           />
-
           {search && (
-            <button
-              onClick={() => setSearch('')}
-              aria-label="Очистить поиск"
-              style={{
-                position: 'absolute',
-                right: 13,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'transparent',
-                border: 0,
-                color: '#a99b70',
-                fontSize: 20
-              }}
-            >
+            <button className="search-clear" onClick={() => setSearch('')}>
               ×
             </button>
           )}
@@ -415,7 +338,7 @@ export default function App() {
             className={activeCategory === 'Все' ? 'category active' : 'category'}
             onClick={() => setActiveCategory('Все')}
           >
-            Все <span>{categoryCount('Все')}</span>
+            Всё меню
           </button>
 
           {categories.map(c => (
@@ -424,38 +347,20 @@ export default function App() {
               className={activeCategory === c ? 'category active' : 'category'}
               onClick={() => setActiveCategory(c)}
             >
-              {c} <span>{categoryCount(c)}</span>
+              {c}
             </button>
           ))}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            margin: '0 0 17px',
-            color: '#918f84',
-            fontSize: 11
-          }}
-        >
-          <span>
-            {search ? 'Результаты поиска' : activeCategory === 'Все' ? 'Всё меню' : activeCategory}
-          </span>
-
-          <span>
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'позиция' : 'позиций'}
-          </span>
-        </div>
-
         <div className="products">
-          {filteredProducts.map(p => (
-            <article className="product" key={p.id}>
+          {filteredProducts.map((p, index) => (
+            <article className="product" key={p.id} style={{ animationDelay: `${index * 45}ms` }}>
               <div className="product-image">
                 {p.image ? (
                   <img
                     src={p.image}
                     alt={p.name}
+                    loading="lazy"
                     onError={e => {
                       e.currentTarget.style.display = 'none';
                     }}
@@ -463,67 +368,45 @@ export default function App() {
                 ) : (
                   <span>{p.emoji}</span>
                 )}
+                <span className="image-number">{String(index + 1).padStart(2, '0')}</span>
               </div>
 
               <div className="product-info">
-                <span className="price">
-                  {p.price.toLocaleString('ru-RU')} ₸
-                </span>
-
+                <span className="product-category">{p.category}</span>
                 <h3>{p.name}</h3>
                 <p>{p.description}</p>
+                <span className="price">{p.price.toLocaleString('ru-RU')} ₸</span>
               </div>
+              <span className="product-arrow">↗</span>
             </article>
           ))}
         </div>
 
         {filteredProducts.length === 0 && (
-          <div
-            style={{
-              padding: '45px 20px',
-              textAlign: 'center',
-              background: '#191a15',
-              border: '1px solid rgba(255,255,255,.06)',
-              borderRadius: 18
-            }}
-          >
-            <div style={{ fontSize: 32, marginBottom: 14 }}>⌕</div>
-
-            <h3 style={{
-              fontFamily: 'Playfair Display, serif',
-              fontWeight: 400,
-              fontSize: 23,
-              margin: '0 0 10px'
+          <div className="empty-state">
+            <span>✳</span>
+            <h3>Пока ничего не нашли</h3>
+            <p>Попробуйте другое название или вернитесь ко всему меню.</p>
+            <button onClick={() => {
+              setSearch('');
+              setActiveCategory('Все');
             }}>
-              Ничего не найдено
-            </h3>
-
-            <p style={{
-              color: '#918f84',
-              fontSize: 12,
-              lineHeight: 1.6
-            }}>
-              Попробуйте изменить запрос
-              или выбрать другую категорию.
-            </p>
-
-            <button
-              className="category"
-              onClick={() => {
-                setSearch('');
-                setActiveCategory('Все');
-              }}
-            >
-              Показать всё меню
+              Сбросить поиск ↗
             </button>
           </div>
         )}
       </section>
 
-      <footer>
-        <span className="brand">LETO<span>.</span></span>
-        <p>GOOD FOOD. GOOD MOOD.</p>
-        <small>© 2027 LETO Restaurant</small>
+      <footer className="footer">
+        <div className="footer-top">
+          <span className="brand">LETO<span>.</span></span>
+          <span className="footer-tag">A PLACE TO FEEL GOOD</span>
+        </div>
+        <div className="footer-line" />
+        <div className="footer-bottom">
+          <span>GOOD FOOD. GOOD MOOD.</span>
+          <span>© 2027 LETO</span>
+        </div>
       </footer>
     </main>
   );
