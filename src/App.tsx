@@ -1,4 +1,4 @@
-
+```tsx
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
 
 type Category = string;
@@ -31,6 +31,31 @@ const initialProducts: Product[] = [
   { id: 6, name: 'Fresh Lemonade', category: 'Напитки', description: 'Освежающий лимонад', price: 1500, emoji: '🍋', image: '', available: true },
   { id: 7, name: 'Chocolate Cake', category: 'Десерты', description: 'Нежный шоколадный десерт', price: 2200, emoji: '🍰', image: '', available: true }
 ];
+
+const unavailableBadgeStyle: React.CSSProperties = {
+  position: 'absolute',
+  top: '12px',
+  right: '12px',
+  bottom: 'auto',
+  left: 'auto',
+  zIndex: 20,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 'max-content',
+  maxWidth: 'calc(100% - 24px)',
+  padding: '7px 11px',
+  borderRadius: '30px',
+  background: 'rgba(24, 25, 19, 0.94)',
+  border: '1px solid rgba(198, 166, 106, 0.48)',
+  color: '#d6bd8c',
+  fontSize: '10px',
+  fontWeight: 700,
+  lineHeight: 1.2,
+  letterSpacing: '0.35px',
+  pointerEvents: 'none',
+  whiteSpace: 'nowrap'
+};
 
 function loadData<T>(key: string, fallback: T): T {
   try {
@@ -938,9 +963,15 @@ export default function App() {
 
             <div className="admin-preview">
               <p className="eyebrow">ПРЕДПРОСМОТР</p>
-              <article className={`product ${available ? '' : 'product-unavailable'}`}>
+              <article
+                className={`product ${available ? '' : 'product-unavailable'}`}
+                style={{ position: 'relative' }}
+              >
                 {!available && (
-                  <span className="availability-badge unavailable-badge">
+                  <span
+                    className="availability-badge unavailable-badge"
+                    style={unavailableBadgeStyle}
+                  >
                     Нет в наличии
                   </span>
                 )}
@@ -1157,10 +1188,16 @@ export default function App() {
             <article
               className={`product ${p.available === false ? 'product-unavailable' : ''}`}
               key={p.id}
-              style={{ animationDelay: `${index * 45}ms` }}
+              style={{
+                animationDelay: `${index * 45}ms`,
+                position: 'relative'
+              }}
             >
               {p.available === false && (
-                <span className="availability-badge unavailable-badge">
+                <span
+                  className="availability-badge unavailable-badge"
+                  style={unavailableBadgeStyle}
+                >
                   Нет в наличии
                 </span>
               )}
@@ -1265,7 +1302,10 @@ export default function App() {
               <h2>{previewImage.name}</h2>
               <p>{previewImage.description}</p>
               {previewImage.available === false && (
-                <span className="availability-badge unavailable-badge modal-unavailable">
+                <span
+                  className="availability-badge unavailable-badge modal-unavailable"
+                  style={{ ...unavailableBadgeStyle, position: 'relative', top: 'auto', right: 'auto', marginTop: 12 }}
+                >
                   Нет в наличии
                 </span>
               )}
@@ -1277,3 +1317,4 @@ export default function App() {
     </main>
   );
 }
+```
