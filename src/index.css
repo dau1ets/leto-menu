@@ -1,4 +1,4 @@
-
+```css
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
 
 :root {
@@ -330,6 +330,7 @@ img {
 }
 
 .product {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 16px;
@@ -1256,28 +1257,50 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
-/* Метка на фотографии */
+/* МЕТКА НАЛИЧИЯ НА ВСЕЙ КАРТОЧКЕ */
 
-.availability-badge {
-  position: absolute;
-  z-index: 3;
-  left: 9px;
-  bottom: 9px;
-  padding: 7px 10px;
+.product > .availability-badge {
+  position: absolute !important;
+  z-index: 20 !important;
+  top: 12px !important;
+  right: 12px !important;
+  bottom: auto !important;
+  left: auto !important;
+
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+
+  width: auto !important;
+  max-width: calc(100% - 24px);
+  margin: 0 !important;
+  padding: 7px 10px !important;
+
   border: 1px solid rgba(210,126,111,0.35);
   border-radius: 6px;
-  background: rgba(35,22,19,0.92);
+  background: rgba(35,22,19,0.94);
   color: #efb5a9;
+
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.15px;
   line-height: 1;
+  white-space: nowrap;
+
   pointer-events: none;
   backdrop-filter: blur(8px);
+  transform: none !important;
 }
 
-.unavailable-badge {
+.product > .unavailable-badge {
   color: #efb5a9;
+}
+
+/* Слой фотографии не перекрывает метку */
+
+.product > .product-image {
+  position: relative;
+  z-index: 1;
 }
 
 /* Недоступное блюдо */
@@ -1337,10 +1360,12 @@ a:focus-visible {
     padding: 13px;
   }
 
-  .availability-badge {
-    left: 6px;
-    bottom: 6px;
-    padding: 6px 7px;
+  .product > .availability-badge {
+    top: 9px !important;
+    right: 9px !important;
+    bottom: auto !important;
+    left: auto !important;
+    padding: 6px 8px !important;
     font-size: 8px;
   }
 
@@ -1348,3 +1373,4 @@ a:focus-visible {
     white-space: nowrap;
   }
 }
+```
