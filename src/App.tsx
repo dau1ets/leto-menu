@@ -11,6 +11,7 @@ type Product = {
   price: number;
   emoji: string;
   image: string;
+  available?: boolean;
 };
 
 const initialCategories = [
@@ -22,13 +23,13 @@ const initialCategories = [
 ];
 
 const initialProducts: Product[] = [
-  { id: 1, name: 'LETO Breakfast', category: 'Завтраки', description: 'Идеальное начало дня', price: 3500, emoji: '🍳', image: '' },
-  { id: 2, name: 'Avocado Toast', category: 'Завтраки', description: 'Авокадо, тост, яйцо', price: 2800, emoji: '🥑', image: '' },
-  { id: 3, name: 'Beef Steak', category: 'Основные блюда', description: 'Сочный стейк с гарниром', price: 6500, emoji: '🥩', image: '' },
-  { id: 4, name: 'Pasta Alfredo', category: 'Основные блюда', description: 'Паста в сливочном соусе', price: 3900, emoji: '🍝', image: '' },
-  { id: 5, name: 'Caesar Salad', category: 'Закуски', description: 'Классический салат Цезарь', price: 3200, emoji: '🥗', image: '' },
-  { id: 6, name: 'Fresh Lemonade', category: 'Напитки', description: 'Освежающий лимонад', price: 1500, emoji: '🍋', image: '' },
-  { id: 7, name: 'Chocolate Cake', category: 'Десерты', description: 'Нежный шоколадный десерт', price: 2200, emoji: '🍰', image: '' }
+  { id: 1, name: 'LETO Breakfast', category: 'Завтраки', description: 'Идеальное начало дня', price: 3500, emoji: '🍳', image: '', available: true },
+  { id: 2, name: 'Avocado Toast', category: 'Завтраки', description: 'Авокадо, тост, яйцо', price: 2800, emoji: '🥑', image: '', available: true },
+  { id: 3, name: 'Beef Steak', category: 'Основные блюда', description: 'Сочный стейк с гарниром', price: 6500, emoji: '🥩', image: '', available: true },
+  { id: 4, name: 'Pasta Alfredo', category: 'Основные блюда', description: 'Паста в сливочном соусе', price: 3900, emoji: '🍝', image: '', available: true },
+  { id: 5, name: 'Caesar Salad', category: 'Закуски', description: 'Классический салат Цезарь', price: 3200, emoji: '🥗', image: '', available: true },
+  { id: 6, name: 'Fresh Lemonade', category: 'Напитки', description: 'Освежающий лимонад', price: 1500, emoji: '🍋', image: '', available: true },
+  { id: 7, name: 'Chocolate Cake', category: 'Десерты', description: 'Нежный шоколадный десерт', price: 2200, emoji: '🍰', image: '', available: true }
 ];
 
 function loadData<T>(key: string, fallback: T): T {
@@ -57,11 +58,8 @@ function canvasToImage(canvas: HTMLCanvasElement): Promise<string> {
         const reader = new FileReader();
 
         reader.onload = () => {
-          if (typeof reader.result === 'string') {
-            resolve(reader.result);
-          } else {
-            reject(new Error('Не удалось сохранить фотографию'));
-          }
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('Не удалось сохранить фотографию'));
         };
 
         reader.onerror = () => reject(new Error('Ошибка чтения фотографии'));
@@ -73,7 +71,6 @@ function canvasToImage(canvas: HTMLCanvasElement): Promise<string> {
   });
 }
 
-// Редактор обрезки фотографии
 function CropEditor({
   src,
   onSave,
@@ -91,7 +88,6 @@ function CropEditor({
   const frameRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
-  const offsetRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const img = new Image();
@@ -127,11 +123,10 @@ function CropEditor({
       y: event.clientY
     };
 
-    setOffset(prev => {
-      const next = { x: prev.x + dx, y: prev.y + dy };
-      offsetRef.current = next;
-      return next;
-    });
+    setOffset(prev => ({
+      x: prev.x + dx,
+      y: prev.y + dy
+    }));
   }
 
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -154,7 +149,6 @@ function CropEditor({
       canvas.height = outputHeight;
 
       const context = canvas.getContext('2d');
-
       if (!context) throw new Error('Canvas недоступен');
 
       const frameWidth = frameRef.current.getBoundingClientRect().width;
@@ -166,7 +160,6 @@ function CropEditor({
       );
 
       const finalScale = baseScale * zoom;
-
       const imageWidth = dimensions.width * finalScale;
       const imageHeight = dimensions.height * finalScale;
 
@@ -180,7 +173,6 @@ function CropEditor({
       const y = (outputHeight - drawHeight) / 2 + finalOffsetY;
 
       const img = imageRef.current;
-
       if (!img) throw new Error('Изображение не найдено');
 
       context.fillStyle = '#ffffff';
@@ -195,11 +187,8 @@ function CropEditor({
     }
   }
 
-  const baseWidth = dimensions.width && frameRef.current
-    ? dimensions.width * Math.max(
-        320 / dimensions.width,
-        240 / dimensions.height
-      )
+  const baseWidth = dimensions.width
+    ? dimensions.width * Math.max(320 / dimensions.width, 240 / dimensions.height)
     : 320;
 
   const baseHeight = dimensions.width
@@ -207,20 +196,18 @@ function CropEditor({
     : 240;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 10000,
-        background: 'rgba(8,9,6,0.94)',
-        backdropFilter: 'blur(18px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 18,
-        overflowY: 'auto'
-      }}
-    >
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      zIndex: 10000,
+      background: 'rgba(8,9,6,0.94)',
+      backdropFilter: 'blur(18px)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 18,
+      overflowY: 'auto'
+    }}>
       <div style={{
         width: '100%',
         maxWidth: 440,
@@ -395,7 +382,6 @@ function CropEditor({
             onClick={() => {
               setZoom(1);
               setOffset({ x: 0, y: 0 });
-              offsetRef.current = { x: 0, y: 0 };
             }}
             style={{
               background: 'none',
@@ -462,8 +448,11 @@ export default function App() {
     () => loadData('leto_categories', initialCategories)
   );
 
-  const [products, setProducts] = useState<Product[]>(
-    () => loadData('leto_products', initialProducts)
+  const [products, setProducts] = useState<Product[]>(() =>
+    loadData<Product[]>('leto_products', initialProducts).map(product => ({
+      ...product,
+      available: product.available !== false
+    }))
   );
 
   const [activeCategory, setActiveCategory] = useState('Все');
@@ -482,6 +471,7 @@ export default function App() {
   const [emoji, setEmoji] = useState('🍽️');
   const [image, setImage] = useState('');
   const [category, setCategory] = useState('');
+  const [available, setAvailable] = useState(true);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<Product | null>(null);
@@ -546,7 +536,6 @@ export default function App() {
     }
   }
 
-  // Выбор фотографии и открытие редактора обрезки
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
@@ -568,7 +557,6 @@ export default function App() {
 
     try {
       const objectUrl = URL.createObjectURL(file);
-
       const img = new Image();
 
       img.onload = () => {
@@ -594,9 +582,7 @@ export default function App() {
 
   function removeImage() {
     setImage('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function resetForm() {
@@ -606,11 +592,10 @@ export default function App() {
     setEmoji('🍽️');
     setImage('');
     setCategory('');
+    setAvailable(true);
     setEditingId(null);
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function saveProduct() {
@@ -626,7 +611,8 @@ export default function App() {
       description: description.trim(),
       price: Number(price),
       emoji: emoji.trim() || '🍽️',
-      image: image.trim()
+      image: image.trim(),
+      available
     };
 
     if (editingId !== null) {
@@ -650,17 +636,26 @@ export default function App() {
     setEmoji(product.emoji);
     setImage(product.image);
     setCategory(product.category);
+    setAvailable(product.available !== false);
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleAvailability(id: number) {
+    setProducts(prev =>
+      prev.map(product =>
+        product.id === id
+          ? { ...product, available: product.available === false }
+          : product
+      )
+    );
   }
 
   function deleteProduct(id: number) {
     if (confirm('Удалить эту позицию?')) {
       setProducts(prev => prev.filter(p => p.id !== id));
 
-      if (editingId === id) {
-        resetForm();
-      }
+      if (editingId === id) resetForm();
     }
   }
 
@@ -713,7 +708,8 @@ export default function App() {
     description: description.trim() || 'Описание блюда появится здесь',
     price: Number(price) || 0,
     emoji: emoji || '🍽️',
-    image
+    image,
+    available
   };
 
   if (isAdmin && !loggedIn) {
@@ -890,22 +886,13 @@ export default function App() {
               </button>
 
               {image && (
-                <>
-                  <button
-                    type="button"
-                    className="admin-secondary"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Обрезать заново
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-secondary"
-                    onClick={removeImage}
-                  >
-                    Удалить фотографию
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="admin-secondary"
+                  onClick={removeImage}
+                >
+                  Удалить фотографию
+                </button>
               )}
 
               <p style={{
@@ -930,9 +917,28 @@ export default function App() {
               ))}
             </select>
 
+            <label className="availability-control">
+              <input
+                type="checkbox"
+                checked={available}
+                onChange={e => setAvailable(e.target.checked)}
+              />
+              <span className="availability-control-text">
+                <strong>{available ? 'В наличии' : 'Нет в наличии'}</strong>
+                <small>
+                  {available
+                    ? 'Блюдо отображается как доступное'
+                    : 'Блюдо будет отмечено как недоступное'}
+                </small>
+              </span>
+              <span className={`availability-switch ${available ? 'is-on' : ''}`}>
+                <span />
+              </span>
+            </label>
+
             <div className="admin-preview">
               <p className="eyebrow">ПРЕДПРОСМОТР</p>
-              <article className="product">
+              <article className={`product ${available ? '' : 'product-unavailable'}`}>
                 <div className="product-image">
                   {formPreview.image && (
                     <img
@@ -944,6 +950,11 @@ export default function App() {
                     />
                   )}
                   <span className="image-fallback">{formPreview.emoji}</span>
+                  {!available && (
+                    <span className="availability-badge unavailable-badge">
+                      Нет в наличии
+                    </span>
+                  )}
                 </div>
                 <div className="product-info">
                   <span className="product-category">{formPreview.category}</span>
@@ -990,10 +1001,7 @@ export default function App() {
             {categories.map(c => (
               <div className="admin-row" key={c}>
                 <span>{c}</span>
-                <button
-                  className="admin-delete"
-                  onClick={() => deleteCategory(c)}
-                >
+                <button className="admin-delete" onClick={() => deleteCategory(c)}>
                   Удалить
                 </button>
               </div>
@@ -1012,9 +1020,18 @@ export default function App() {
                 <div className="admin-product-info">
                   <strong>{p.emoji} {p.name}</strong>
                   <span>{p.category} · {p.price.toLocaleString('ru-RU')} ₸</span>
+                  <span className={`admin-availability ${p.available === false ? 'is-unavailable' : 'is-available'}`}>
+                    {p.available === false ? '● Нет в наличии' : '● В наличии'}
+                  </span>
                 </div>
 
                 <div className="admin-product-actions">
+                  <button
+                    className="admin-edit"
+                    onClick={() => toggleAvailability(p.id)}
+                  >
+                    {p.available === false ? 'Вернуть' : 'Нет в наличии'}
+                  </button>
                   <button
                     className="admin-edit"
                     onClick={() => startEditing(p)}
@@ -1136,7 +1153,7 @@ export default function App() {
         <div className="products">
           {filteredProducts.map((p, index) => (
             <article
-              className="product"
+              className={`product ${p.available === false ? 'product-unavailable' : ''}`}
               key={p.id}
               style={{ animationDelay: `${index * 45}ms` }}
             >
@@ -1157,6 +1174,12 @@ export default function App() {
                   />
                 )}
                 <span className="image-fallback">{p.emoji}</span>
+
+                {p.available === false && (
+                  <span className="availability-badge unavailable-badge">
+                    Нет в наличии
+                  </span>
+                )}
               </button>
 
               <div className="product-info">
@@ -1239,6 +1262,11 @@ export default function App() {
               <span className="product-category">{previewImage.category}</span>
               <h2>{previewImage.name}</h2>
               <p>{previewImage.description}</p>
+              {previewImage.available === false && (
+                <span className="availability-badge unavailable-badge modal-unavailable">
+                  Нет в наличии
+                </span>
+              )}
               <strong>{previewImage.price.toLocaleString('ru-RU')} ₸</strong>
             </div>
           </div>
